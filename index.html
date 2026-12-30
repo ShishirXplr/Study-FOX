@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b4431c'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='40'%3E%F0%9F%A6%8A%3C/text%3E%3C/svg%3E">
+<title>Study FOX — Auto Sync</title>
+<style>
+:root{
+  --paper:#f6f1e7; --card:#fffdf8; --ink:#1f2a2e; --muted:#6d6a5f;
+  --teal:#0f5e5a; --stamp:#b4431c; --marigold:#e8b23a; --rule:#e2d9c6; --locked:#efe8d6; --off:#8a8577;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#15191b; --card:#1d2326; --ink:#eee8da; --muted:#a39f92;
+    --teal:#5fb8b1; --stamp:#f08a5d; --marigold:#f2c75c; --rule:#343c40; --locked:#262d30; --off:#8f8a7e;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(1100px 480px at 8% -12%, color-mix(in srgb, var(--marigold) 20%, transparent), transparent 60%),
+    var(--paper);
+  color:var(--ink);
+  font-family:'Nirmala UI','Nirmala Text','Segoe UI',system-ui,sans-serif;
+  line-height:1.55;display:flex;flex-direction:column;padding:18px 16px 16px;
+}
+header{max-width:1200px;width:100%;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fox{
+  width:46px;height:46px;border-radius:14px;background:var(--stamp);color:#fff;
+  display:grid;place-items:center;font-size:24px;
+}
+h1{font-family:Georgia,'Times New Roman',serif;font-weight:800;font-size:clamp(26px,3.6vw,38px);margin:0}
+.badge-clean{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--teal);color:#fff;margin-left:auto}
+.info{
+  margin-top:12px;background:var(--card);border:1px dashed var(--rule);border-radius:16px;
+  padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;
+}
+.sync-status{font-size:12px;color:var(--muted);font-weight:700}
+.hdr-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.io-btn,.reset-btn{
+  font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:5px 12px;cursor:pointer;background:transparent;
+}
+.io-btn{border:1px solid var(--teal);color:var(--teal)}
+.io-btn:hover{background:var(--teal);color:#fff}
+.reset-btn{border:1px solid var(--stamp);color:var(--stamp)}
+.reset-btn:hover{background:var(--stamp);color:#fff}
+main{
+  max-width:1200px;width:100%;margin:14px auto 0;flex:1;min-height:70vh;display:flex;flex-direction:column;
+  background:var(--card);border:1px solid var(--rule);border-radius:20px;overflow:hidden;
+}
+.cols,.row{
+  display:grid;grid-template-columns:52px 175px minmax(280px,1.4fr) minmax(300px,1.6fr);
+  gap:14px;padding:12px 16px;align-items:start;
+}
+.cols{background:var(--ink);color:var(--card);font-size:13px}
+.list{position:relative;overflow:auto;flex:1;min-height:0}
+.row{border-top:1px solid var(--rule)}
+.row.done{background:color-mix(in srgb, var(--teal) 9%, transparent)}
+.row.off{opacity:.78}
+.row.today{font-weight:800;background:color-mix(in srgb, var(--marigold) 22%, transparent)}
+.tick{font-size:20px;background:transparent;border:0;cursor:pointer;padding:2px}
+.dt{font-family:Georgia,serif;font-size:15px}
+.pill{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff}
+.p-r{background:var(--teal)} .p-w{background:var(--marigold);color:#1f2a2e} .p-v{background:var(--stamp)} .p-t{background:var(--ink);color:var(--card)} .p-o{background:var(--off)}
+.cell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+textarea{
+  width:100%;min-height:76px;resize:none;border-radius:12px;border:1px solid var(--rule);
+  background:var(--card);color:var(--ink);padding:9px 11px;font:inherit;font-size:15px;line-height:1.6;
+}
+textarea[readonly]{background:var(--locked);color:var(--muted);cursor:not-allowed;border-style:dashed}
+.btn{font:inherit;font-size:12px;font-weight:700;border:0;cursor:pointer;padding:6px 12px;border-radius:999px}
+.lock{background:var(--teal);color:#fff} .lock.is-locked{background:var(--stamp)}
+.dayoff{background:transparent;color:var(--off);border:1px solid var(--off)} .undo{background:var(--stamp);color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.recall{background:var(--locked);border-radius:12px;padding:9px 11px;min-height:76px;border:1px dashed var(--rule)}
+.recall .from{font-size:12px;color:var(--muted);margin-bottom:4px}
+.body{white-space:pre-wrap;font-size:14px;line-height:1.6;max-height:160px;overflow:auto}
+.body.empty{color:var(--muted);font-style:italic}
+.blank{color:var(--muted);font-size:13px;padding:6px 2px}
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,160%);
+  background:var(--ink);color:var(--card);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;
+  transition:transform .35s ease;z-index:10;pointer-events:none;
+}
+.toast.show{transform:translate(-50%,0)}
+@media (max-width:900px){.cols{display:none} .cols,.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="fox" aria-hidden="true">🦊</div>
+    <h1>Study FOX</h1>
+    <span class="badge-clean">Auto Sync · 1 Task / Day</span>
+  </div>
+  <div class="info">
+    <div id="todayInfo"></div>
+    <div class="sync-status" id="syncStatus">Sync: local ready</div>
+    <div class="hdr-actions">
+      <button class="io-btn" id="syncNowBtn">Sync Now</button>
+      <button class="io-btn" id="pushNowBtn">Push to Sheet</button>
+      <button class="io-btn" id="exportBtn">Export</button>
+      <button class="io-btn" id="importBtn">Import</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="reset-btn" id="resetBtn">Reset Data</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="cols">
+    <div>✅</div>
+    <div>Date</div>
+    <div>📖 Reading — topic ও note</div>
+    <div>🔁 Recall — Writing / Revision / Self-Test</div>
+  </div>
+  <div class="list" id="list"></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var KEY = 'studyFox.clean.v1';
+  var SYNC_URL = 'https://script.google.com/macros/s/AKfycbwm_yHfkt5Xsoaypjo8hllLEOKytii5JoKtK6LhWJMDaa_lqabyma_GLPLTKcJF-GTz/exec';
+  var START = new Date(2027, 0, 1);
+  var END   = new Date(2028, 11, 31);
+  var DAYS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var MON   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function emptyState(){ return { notes:{}, lock:{}, dayOff:{}, done:{}, updatedAt:0 }; }
+  function normalizeState(obj){
+    return {
+      notes: (obj && typeof obj.notes === 'object' && obj.notes) ? obj.notes : {},
+      lock: (obj && typeof obj.lock === 'object' && obj.lock) ? obj.lock : {},
+      dayOff: (obj && typeof obj.dayOff === 'object' && obj.dayOff) ? obj.dayOff : {},
+      done: (obj && typeof obj.done === 'object' && obj.done) ? obj.done : {},
+      updatedAt: (obj && typeof obj.updatedAt === 'number') ? obj.updatedAt : 0
+    };
+  }
+  function hasAnyData(obj){
+    if (!obj) return false;
+    return ['notes','lock','dayOff','done'].some(function(k){
+      return obj[k] && Object.keys(obj[k]).length > 0;
+    });
+  }
+
+  var state = emptyState();
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) state = normalizeState(JSON.parse(raw));
+  } catch(e) {}
+
+  var syncStatusEl = document.getElementById('syncStatus');
+  var saveTimer = null;
+  var isSaving = false;
+  var hasDirtyLocal = false;
+  var isApplyingRemote = false;
+
+  function setStatus(txt){ if (syncStatusEl) syncStatusEl.textContent = txt; }
+
+  function saveLocalOnly(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+  }
+
+  function pushToSheet(){
+    if (!SYNC_URL) return;
+    isSaving = true;
+    setStatus('Sync: saving...');
+    var payload = JSON.stringify(normalizeState(state));
+    var form = new URLSearchParams();
+    form.set('data', payload);
+    fetch(SYNC_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      keepalive: true,
+      body: form
+    }).then(function(){
+      isSaving = false;
+      hasDirtyLocal = false;
+      setStatus('Sync: saved to Sheet');
+    }).catch(function(){
+      isSaving = false;
+      setStatus('Sync: retry later (local safe)');
+    });
+  }
+
+  function save(){
+    state.updatedAt = Date.now();
+    saveLocalOnly();
+    if (isApplyingRemote) return;
+    hasDirtyLocal = true;
+    setStatus('Sync: pending...');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(pushToSheet, 700);
+  }
+
+  function pullFromSheet(force){
+    if (!SYNC_URL) return;
+    if (isSaving || (hasDirtyLocal && !force)) return;
+    if (!force && document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
+
+    var endpoint = SYNC_URL + (SYNC_URL.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now();
+    fetch(endpoint, { method: 'GET', cache: 'no-store' })
+      .then(function(r){ return r.text(); })
+      .then(function(txt){
+        var remote = normalizeState(JSON.parse(txt));
+        var localHas = hasAnyData(state);
+        var remoteHas = hasAnyData(remote);
+
+        // Guard: NEVER wipe non-empty local data with an empty Sheet response
+        if (!remoteHas && localHas) {
+          setStatus('Sync: local protected');
+          return;
+        }
+        if (remoteHas && (!localHas || remote.updatedAt >= state.updatedAt)) {
+          if (JSON.stringify(remote) !== JSON.stringify(state)) {
+            isApplyingRemote = true;
+            state = remote;
+            saveLocalOnly();
+            renderAll(true);
+            isApplyingRemote = false;
+          }
+        }
+        setStatus('Sync: up to date');
+      })
+      .catch(function(){
+        setStatus('Sync: local only');
+      });
+  }
+
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && hasDirtyLocal) {
+      clearTimeout(saveTimer);
+      pushToSheet();
+    } else if (!document.hidden) {
+      pullFromSheet(false);
+    }
+  });
+  window.addEventListener('beforeunload', function(){
+    if (hasDirtyLocal) pushToSheet();
+  });
+
+  function startOfToday(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function key(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function fromKey(k){ var p = k.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function label(d){ return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + DAYS[d.getDay()]; }
+  function short(d){ return d.getDate() + ' ' + MON[d.getMonth()]; }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function hasNote(k){ return !!(state.notes[k] || '').trim(); }
+
+  var SCHED = {};
+  function buildSchedule(){
+    SCHED = {};
+    var revQ = [], testQ = [], pendingSrc = null;
+    for (var d = new Date(START); d <= END; d = addDays(d, 1)) {
+      var k = key(d), type, src = null, auto = false;
+      if (state.dayOff[k]) type = 'OFF';
+      else if (pendingSrc) { type = 'W'; src = pendingSrc; pendingSrc = null; }
+      else if (hasNote(k)) type = 'R';
+      else if (testQ.length && testQ[0].due <= k) { type = 'T'; src = testQ.shift().src; }
+      else if (revQ.length && revQ[0].due <= k) { type = 'V'; src = revQ.shift().src; }
+      else type = 'R';
+      if (type === 'R' && state.dayOff[key(addDays(d, 1))]) { type = 'OFF'; auto = true; }
+      if (type === 'R') {
+        pendingSrc = k;
+        revQ.push({ src:k, due:key(addDays(d, 6)) });
+        testQ.push({ src:k, due:key(addDays(d, 29)) });
+      }
+      SCHED[k] = { type:type, src:src, auto:auto };
+    }
+  }
+
+  function isLocked(k, tk){
+    if (Object.prototype.hasOwnProperty.call(state.lock, k)) return state.lock[k];
+    return k < tk;
+  }
+
+  var TYPE_NAME = { R:'Reading', W:'Writing', V:'Revision', T:'Self-Test', OFF:'Day Off' };
+  var TYPE_CLS  = { R:'p-r', W:'p-w', V:'p-v', T:'p-t', OFF:'p-o' };
+
+  function recallBlock(title, srcKey){
+    var txt = state.notes[srcKey] || '', empty = !txt.trim();
+    return '<div><div class="cell-head"><span>' + title + '</span></div>' +
+      '<div class="recall"><div class="from">🔒 ' + short(fromKey(srcKey)) + ' · Reading থেকে</div>' +
+      '<div class="body' + (empty ? ' empty' : '') + '" data-body="' + srcKey + '">' + esc(empty ? 'এই দিনের Reading note খালি' : txt) + '</div></div></div>';
+  }
+
+  function rowHTML(d, idx, tk){
+    var k = key(d), s = SCHED[k], done = !!state.done[k];
+    var cls = 'row' + (k === tk ? ' today' : '') + (done ? ' done' : '') + (s.type === 'OFF' ? ' off' : '');
+    var pill = '<span class="pill ' + TYPE_CLS[s.type] + '">' + TYPE_NAME[s.type] + (s.auto ? ' (auto)' : '') + '</span>';
+    var readCell;
+    if (s.type === 'R') {
+      var locked = isLocked(k, tk), note = state.notes[k] || '';
+      readCell = '<div><div class="cell-head"><span>Topic ও note</span><div class="btns">' +
+        '<button class="btn lock' + (locked ? ' is-locked' : '') + '" data-lock="' + k + '">' + (locked ? '🔒 Unlock' : '🔓 Lock') + '</button>' +
+        '<button class="btn dayoff" data-off="' + k + '" ' + ((!locked && !hasNote(k) && k >= tk) ? '' : 'disabled') + '>🌴 Day Off</button>' +
+        '</div></div><textarea data-note="' + k + '" ' + (locked ? 'readonly' : '') + ' placeholder="আজ কোন topic পড়লেন? এখানে লিখুন...">' + esc(note) + '</textarea></div>';
+    } else if (hasNote(k)) {
+      readCell = '<div><div class="cell-head"><span>Topic ও note</span></div><div class="recall"><div class="body">' + esc(state.notes[k]) + '</div></div></div>';
+    } else if (s.type === 'OFF') {
+      var undo = (!s.auto && k >= tk) ? '<button class="btn undo" data-undo="' + k + '">↩ Day Off বাতিল</button>' : '';
+      readCell = '<div><div class="cell-head"><span>🌴 Day Off</span>' + undo + '</div><div class="blank">এই দিনে কোনো কাজ নেই</div></div>';
+    } else {
+      readCell = '<div><div class="cell-head"><span>📖 Reading</span></div><div class="blank">আজ নতুন reading নেই</div></div>';
+    }
+    var recall = '<div><div class="blank">এই দিনে recall নেই</div></div>';
+    if (s.type === 'W') recall = recallBlock('✍️ Writing', s.src);
+    else if (s.type === 'V') recall = recallBlock('🔁 Revision', s.src);
+    else if (s.type === 'T') recall = recallBlock('🧪 Self-Test', s.src);
+    return '<div class="' + cls + '" id="row-' + k + '" data-idx="' + idx + '">' +
+      '<div><button class="tick" data-done="' + k + '">' + (done ? '✅' : '⬜') + '</button></div>' +
+      '<div><div class="dt">' + label(d) + '</div>' + pill + '</div>' + readCell + recall + '</div>';
+  }
+
+  var list = document.getElementById('list'), info = document.getElementById('todayInfo'), tk = '', first = true;
+  function renderAll(preserveScroll){
+    var prevScroll = list.scrollTop, t = startOfToday(); tk = key(t);
+    buildSchedule();
+    var html = '', idx = 0;
+    for (var d = new Date(START); d <= END; d = addDays(d, 1), idx++) html += rowHTML(new Date(d), idx, tk);
+    list.innerHTML = html;
+    info.innerHTML = '<strong>' + label(t) + '</strong>';
+    if (first) {
+      first = false;
+      var target = document.getElementById('row-' + tk) || list.firstElementChild;
+      if (target) requestAnimationFrame(function(){ list.scrollTop = target.offsetTop - list.clientHeight / 3; });
+    } else if (preserveScroll) list.scrollTop = prevScroll;
+  }
+
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1500);
+  }
+
+  list.addEventListener('click', function(e){
+    var tb = e.target.closest('[data-done]');
+    if (tb) { var dk = tb.getAttribute('data-done'); state.done[dk] = !state.done[dk]; if (!state.done[dk]) delete state.done[dk]; save(); renderAll(true); return; }
+    var lb = e.target.closest('[data-lock]');
+    if (lb) { var lk = lb.getAttribute('data-lock'); state.lock[lk] = !isLocked(lk, tk); save(); renderAll(true); return; }
+    var ob = e.target.closest('[data-off]');
+    if (ob && !ob.disabled) { state.dayOff[ob.getAttribute('data-off')] = true; save(); renderAll(true); return; }
+    var ub = e.target.closest('[data-undo]');
+    if (ub) { delete state.dayOff[ub.getAttribute('data-undo')]; save(); renderAll(true); return; }
+  });
+
+  list.addEventListener('input', function(e){
+    var ta = e.target.closest('textarea[data-note]');
+    if (!ta) return;
+    state.notes[ta.getAttribute('data-note')] = ta.value;
+    save();
+    var k = ta.getAttribute('data-note');
+    list.querySelectorAll('[data-body="' + k + '"]').forEach(function(el){
+      var empty = !ta.value.trim();
+      el.textContent = empty ? 'এই দিনের Reading note খালি' : ta.value;
+      el.classList.toggle('empty', empty);
+    });
+  });
+
+  document.getElementById('syncNowBtn').addEventListener('click', function(){ pullFromSheet(true); toast('Sheet থেকে লোড হচ্ছে...'); });
+  document.getElementById('pushNowBtn').addEventListener('click', function(){ hasDirtyLocal = true; pushToSheet(); toast('Sheet-এ পাঠানো হচ্ছে...'); });
+  document.getElementById('exportBtn').addEventListener('click', function(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'study-fox-backup-' + key(startOfToday()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+  });
+  var importFile = document.getElementById('importFile');
+  document.getElementById('importBtn').addEventListener('click', function(){ importFile.value = ''; importFile.click(); });
+  importFile.addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try { state = normalizeState(JSON.parse(String(r.result || '{}'))); save(); renderAll(false); toast('ইমপোর্ট হয়েছে'); }
+      catch(err){ toast('ভুল JSON ফাইল'); }
+    };
+    r.readAsText(f);
+  });
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!confirm('সব ডেটা রিসেট করবেন?')) return;
+    state = emptyState(); saveLocalOnly(); hasDirtyLocal = true; pushToSheet(); renderAll(false);
+  });
+
+  renderAll(false);
+  pullFromSheet(false);
+})();
+</script>
+</body>
+</html>
